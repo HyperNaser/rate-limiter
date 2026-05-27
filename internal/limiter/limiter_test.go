@@ -28,6 +28,13 @@ func (m *MockStorage) Update(ctx context.Context, key string, newBucket storage.
 	return nil
 }
 
+func (m *MockStorage) SimulateTimePassing(time time.Duration) {
+	for key, bucket := range m.buckets {
+		bucket.LastRefill = bucket.LastRefill.Add(-time) // this is a hack lol, but it works sooooo
+		m.buckets[key] = bucket
+	}
+}
+
 func TestIsAllowed(t *testing.T) {
 	t.Run("new apiKey's first request", func(t *testing.T) {
 		apiKey := uuid.New().String()
@@ -127,7 +134,7 @@ func TestIsAllowed(t *testing.T) {
 		}
 		_, err := IsAllowed(context.Background(), &storage, apiKey, &rules)
 		require.NoError(t, err)
-		time.Sleep(time.Second) // this slows test, should think about another testing method
+		storage.SimulateTimePassing(time.Second)
 		result, err := IsAllowed(context.Background(), &storage, apiKey, &rules)
 		require.NoError(t, err)
 
